@@ -172,6 +172,7 @@
     show($("notDeployerWarn"), !!state.address && !isDeployer());
     $("enrollBtn").disabled = !(state.address && isDeployer());
 
+    show($("noticeCard"), state.contractXbtc > 0n);
     $("noticeContractAmt").textContent = fmt(state.contractXbtc) + " xBTC";
     $("contractXbtc").textContent = fmt(state.contractXbtc);
     $("contractSbtc").textContent = fmt(state.contractSbtc);
