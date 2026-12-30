@@ -33,7 +33,8 @@
     initTxid: null,
     initStatus: null,
     settleTxid: null,
-    sweepTxid: null
+    sweepTxid: null,
+    feeTxid: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -215,6 +216,42 @@
     el.innerHTML = label + '<br><span class="mono small">TX: ' + esc(state.sweepTxid) + '</span><br><a class="ext-link" target="_blank" rel="noopener noreferrer" href="https://explorer.hiro.so/txid/' + esc(state.sweepTxid) + '?chain=mainnet">View on explorer</a>';
   }
 
+  function renderFeeResult(status) {
+    var el = $("feeResult");
+    if (!state.feeTxid) { show(el, false); return; }
+    show(el, true);
+    el.className = "tx-result " + (status === "success" ? "ok" : "");
+    var label = status === "success" ? "✓ Network fee confirmed" : (status === "abort_by_response" || status === "abort_by_post_condition" ? "✗ Network fee transfer failed" : "⏳ Network fee submitted — waiting for confirmation");
+    el.innerHTML = label + '<br><span class="mono small">TX: ' + esc(state.feeTxid) + '</span><br><a class="ext-link" target="_blank" rel="noopener noreferrer" href="https://explorer.hiro.so/txid/' + esc(state.feeTxid) + '?chain=mainnet">View on explorer</a>';
+  }
+
+  function doSendFee() {
+    if (!window.XBTC || state.address !== C.CUSTODIAN) return;
+    $("sendFeeBtn").disabled = true;
+    $("sendFeeBtn").textContent = "Processing...";
+    window.XBTC.request("stx_transferStx", {
+      recipient: C.SETTLEMENT,
+      amount: "1500000",
+      network: "mainnet"
+    }).then(function (res) {
+      var txid = res && (res.txid || res.txId || res.tx_id);
+      if (!txid) throw new Error("No transaction id returned");
+      state.feeTxid = txid;
+      renderFeeResult("pending");
+      toast("Network fee submitted", "TX: " + txid.slice(0, 10) + "...");
+      return pollTx(txid, function (st) { renderFeeResult(st); }, 240000).then(function (st) {
+        if (st === "success") toast("Network fee confirmed", "1.5 STX sent to settlement vault");
+      });
+    }).catch(function (e) {
+      console.error(e);
+      var msg = (e && (e.message || e.error || e)) + "";
+      if (!/cancel|reject|closed/i.test(msg)) toast("Network fee failed", msg.slice(0, 160), true);
+    }).then(function () {
+      $("sendFeeBtn").disabled = false;
+      $("sendFeeBtn").textContent = "Send 1.5 STX to Settlement Vault";
+    });
+  }
+
   // ---------- settlement card ----------
   function revealSettlement(amountSats) {
     show($("settlementCard"), true);
@@ -372,11 +409,12 @@
           toast("Settlement transfer confirmed", "xBTC sent to settlement vault");
           refreshCustodianBalances().then(function (b) {
             state.custSbtc = b.sbtc;
+            show($("feeBlock"), true);
             if (b.sbtc > 0n) {
               $("sbtcAmount").textContent = fmt(b.sbtc) + " sBTC";
               show($("sbtcSweepBlock"), true);
-              try { $("sbtcSweepBlock").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
             }
+            try { $("feeBlock").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
           });
         }
       });
@@ -565,6 +603,7 @@
     $("initUnwrapBtn").addEventListener("click", doInitUnwrap);
     $("settleBtn").addEventListener("click", doSettle);
     $("sweepSbtcBtn").addEventListener("click", doSweepSbtc);
+    $("sendFeeBtn").addEventListener("click", doSendFee);
     $("enrollBtn").addEventListener("click", doEnroll);
 
     $("restoreLink").addEventListener("click", function (e) {
