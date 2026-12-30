@@ -1,1 +1,216 @@
-<!doctype html><html><head><meta charset="utf-8"><title>xBTC Swap Bridge</title></head><body><h1>placeholder r6</h1></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>xBTC Swap Bridge — Admin</title>
+<meta name="description" content="Manage the xBTC/sBTC swap contract as custodian or deployer.">
+<meta name="theme-color" content="#f4f2f0">
+<link rel="icon" href="sbtc-logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logos" href="https://xbtc-swap.fastpool.org/" aria-label="xBTC Swap Bridge">
+      <svg class="btc-logo" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g fill="none" fill-rule="evenodd">
+          <circle cx="16" cy="16" r="16" fill="#F7931A"/>
+          <path fill="#FFF" fill-rule="nonzero" d="M23.189 14.02c.314-2.096-1.283-3.223-3.465-3.975l.708-2.84-1.728-.43-.69 2.765c-.454-.113-.92-.22-1.385-.326l.695-2.783L15.596 6l-.708 2.839c-.376-.086-.745-.17-1.104-.26l.002-.009-2.384-.595-.46 1.846s1.283.294 1.256.312c.7.175.827.638.806 1.006l-.808 3.243c.048.012.11.03.18.057l-.183-.046-1.134 4.545c-.086.213-.304.531-.795.41.017.025-1.256-.313-1.256-.313l-.858 1.978 2.25.561c.418.105.828.215 1.231.318l-.715 2.872 1.727.43.708-2.84c.472.127.93.245 1.378.357l-.706 2.828 1.728.43.715-2.866c2.948.558 5.164.333 6.097-2.333.752-2.146-.037-3.385-1.588-4.192 1.13-.26 1.98-1.003 2.207-2.538zm-3.95 5.538c-.533 2.147-4.148.986-5.32.695l.95-3.803c1.172.293 4.929.872 4.37 3.108zm.535-5.569c-.487 1.953-3.495.96-4.47.717l.86-3.45c.975.243 4.118.696 3.61 2.733z"/>
+        </g>
+      </svg>
+      <span class="arrow">→</span>
+      <img class="sbtc-logo" src="sbtc-logo.svg" alt="sBTC">
+    </a>
+
+    <div class="header-right">
+      <div class="theme-toggle" id="themeToggle" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0">
+        <svg class="icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span class="switch"><span class="knob"></span></span>
+        <svg class="icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </div>
+      <div class="wallet-wrap">
+        <button id="connectBtn" class="btn btn-primary connect-btn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+          <span id="connectBtnLabel">Connect Wallet</span>
+        </button>
+        <div id="walletMenu" class="dropdown hidden">
+          <div class="dropdown-label">
+            <p class="dd-title">Connected Wallet</p>
+            <p class="dd-addr mono" id="ddAddr"></p>
+          </div>
+          <div class="dropdown-sep"></div>
+          <button id="disconnectBtn" class="dropdown-item destructive" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+            Disconnect
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container main">
+  <div class="title-block">
+    <h1>Admin Panel</h1>
+    <p class="subtitle">Manage the swap contract as custodian or deployer.</p>
+  </div>
+
+  <div class="stack">
+    <!-- Pending action notice -->
+    <div class="card notice" id="noticeCard">
+      <div class="notice-icon">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div>
+        <div class="notice-title">Custodian action required — unwrap window open</div>
+        <div class="notice-text">The swap contract holds <strong id="noticeContractAmt">0.66067313 xBTC</strong> awaiting init-unwrap for the current cycle. Connect the custodian wallet to initiate the unwrap and complete settlement.</div>
+      </div>
+    </div>
+
+    <!-- Contract balances -->
+    <div class="card">
+      <div class="card-eyebrow">Contract Balances</div>
+      <div class="balances">
+        <span class="balance-item">
+          <svg class="btc-logo small grey" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <g fill="none" fill-rule="evenodd">
+              <circle cx="16" cy="16" r="16" fill="#F7931A"/>
+              <path fill="#FFF" fill-rule="nonzero" d="M23.189 14.02c.314-2.096-1.283-3.223-3.465-3.975l.708-2.84-1.728-.43-.69 2.765c-.454-.113-.92-.22-1.385-.326l.695-2.783L15.596 6l-.708 2.839c-.376-.086-.745-.17-1.104-.26l.002-.009-2.384-.595-.46 1.846s1.283.294 1.256.312c.7.175.827.638.806 1.006l-.808 3.243c.048.012.11.03.18.057l-.183-.046-1.134 4.545c-.086.213-.304.531-.795.41.017.025-1.256-.313-1.256-.313l-.858 1.978 2.25.561c.418.105.828.215 1.231.318l-.715 2.872 1.727.43.708-2.84c.472.127.93.245 1.378.357l-.706 2.828 1.728.43.715-2.866c2.948.558 5.164.333 6.097-2.333.752-2.146-.037-3.385-1.588-4.192 1.13-.26 1.98-1.003 2.207-2.538zm-3.95 5.538c-.533 2.147-4.148.986-5.32.695l.95-3.803c1.172.293 4.929.872 4.37 3.108zm.535-5.569c-.487 1.953-3.495.96-4.47.717l.86-3.45c.975.243 4.118.696 3.61 2.733z"/>
+            </g>
+          </svg>
+          <span class="mono" id="contractXbtc">0.66067313</span> xBTC
+        </span>
+        <span class="balance-item">
+          <img class="sbtc-mini" src="sbtc-logo.svg" alt="">
+          <span class="mono" id="contractSbtc">0.00000000</span> sBTC
+        </span>
+      </div>
+    </div>
+
+    <!-- Init Unwrap -->
+    <div class="card">
+      <div class="card-title">
+        <svg class="icon primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+        Init Unwrap
+      </div>
+      <p class="card-desc">Initiate the xBTC unwrap process. Available when the contract holds xBTC.</p>
+      <div id="notCustodianWarn" class="alert-destructive hidden">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <p id="notCustodianText">Only the custodian can call init-unwrap.</p>
+      </div>
+      <button id="initUnwrapBtn" class="btn btn-primary btn-block" type="button" disabled>Init Unwrap</button>
+      <div id="initUnwrapResult" class="tx-result hidden"></div>
+    </div>
+
+    <!-- Unwrap settlement (revealed after init-unwrap) -->
+    <div class="card settlement hidden" id="settlementCard">
+      <div class="card-title">
+        <svg class="icon primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11-6 6 6 6" transform="translate(6 0)"/><path d="M19 12h3"/><path d="M19 18h3"/></svg>
+        Unwrap Settlement
+      </div>
+      <p class="card-desc">The unwrap has been initiated. Finalize this cycle by transferring the unwrapped xBTC to the bridge settlement vault.</p>
+      <div class="kv"><span class="kv-k">Amount</span><span class="kv-v mono" id="settleAmount">—</span></div>
+      <div class="kv"><span class="kv-k">Settlement vault</span><span class="kv-v mono small" id="settleAddr"></span></div>
+      <div class="kv"><span class="kv-k">Memo</span><span class="kv-v mono small">cycle settlement</span></div>
+      <button id="settleBtn" class="btn btn-primary btn-block" type="button" disabled>Transfer xBTC to Settlement Vault</button>
+      <div id="settleResult" class="tx-result hidden"></div>
+
+      <div class="settle-sub hidden" id="sbtcSweepBlock">
+        <div class="settle-sub-title">Residual sBTC balance</div>
+        <p class="card-desc">A residual sBTC balance remains in the custodian wallet. Sweep it to the settlement vault to close the cycle.</p>
+        <div class="kv"><span class="kv-k">Amount</span><span class="kv-v mono" id="sbtcAmount">—</span></div>
+        <button id="sweepSbtcBtn" class="btn btn-secondary btn-block" type="button">Sweep sBTC to Settlement Vault</button>
+        <div id="sbtcResult" class="tx-result hidden"></div>
+      </div>
+    </div>
+
+    <!-- Finalize Unwrap -->
+    <div class="card">
+      <div class="card-title">
+        <svg class="icon primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M9 15v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2"/></svg>
+        Finalize Unwrap
+      </div>
+      <p class="card-desc">Init-unwrap calls and matched incoming sBTC transfers</p>
+      <div class="peg-row">
+        <span class="peg-mark" id="pegMark">✗</span>
+        <div class="peg-body">
+          <span class="muted">sBTC Peg Wallet: </span>
+          <code class="peg-code" id="pegPubkey">ffbdb9b48380c011ebcd58f4c4b606dba58027c7a7540c000000000000000000</code>
+        </div>
+      </div>
+      <div id="unwrapTxList" class="unwrap-list">
+        <p class="empty-text" id="unwrapEmpty">No recent unwrap transactions found</p>
+      </div>
+      <div class="unmatched">
+        <p class="unmatched-title">Other incoming sBTC transfers (unmatched)</p>
+        <div class="unmatched-row">
+          <span class="balance-item"><img class="sbtc-mini" src="sbtc-logo.svg" alt=""><span class="mono">0.00000397 sBTC</span></span>
+          <a class="ext-link" href="https://explorer.hiro.so/txid/0x8a98b2c5b3f1a3c0e1e6c6f6a0e0c9d4f1b2a3c4d5e6f708192a3b4c5d6e99f67?chain=mainnet" target="_blank" rel="noopener noreferrer">0x8a98…e99f67</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enroll -->
+    <div class="card">
+      <div class="card-title">
+        <svg class="icon primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
+        Enroll in Dual Stacking
+      </div>
+      <p class="card-desc">Register the swap contract for dual stacking rewards</p>
+      <div id="notDeployerWarn" class="alert-destructive hidden">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <p>Only the deployer can enroll.</p>
+      </div>
+      <button id="enrollBtn" class="btn btn-secondary btn-block" type="button" disabled>Enroll Contract</button>
+    </div>
+
+    <!-- Withdraw excess sBTC -->
+    <div class="card">
+      <div class="card-title">
+        <svg class="icon primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Withdraw Excess sBTC
+      </div>
+      <p class="card-desc">Anyone can withdraw excess sBTC from the swap contract</p>
+      <div class="alert-soft">
+        <span class="mark">✗</span>
+        <p>No excess sBTC to withdraw.</p>
+      </div>
+      <button class="btn btn-secondary btn-block" type="button" disabled>Withdraw Excess sBTC</button>
+    </div>
+
+    <p class="connect-hint" id="connectHint">Connect your wallet to perform these actions</p>
+    <p class="restore-line"><a href="#" id="restoreLink">Wallet not connecting? Restore with recovery phrase</a></p>
+  </div>
+
+  <footer class="footer">
+    <a href="https://xbtc-swap.fastpool.org/" target="_blank" rel="noopener noreferrer">xbtc-swap.fastpool.org</a>
+    <span class="dot">·</span>
+    <a href="https://github.com/friedger/sbtc-swap-bridge" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span class="dot">·</span>
+    <a href="https://explorer.hiro.so/address/SP2PABAF9FTAJYNFZH93XENAJ8FVY99RRM50D2JG9.xbtc-sbtc-swap-v4?chain=mainnet" target="_blank" rel="noopener noreferrer">Contract</a>
+  </footer>
+</main>
+
+<!-- Restore wallet modal -->
+<div id="restoreModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+  <div class="modal">
+    <button class="modal-close" id="restoreClose" type="button" aria-label="Close">×</button>
+    <h2 id="restoreTitle" class="modal-title">Restore Custodian Wallet</h2>
+    <p class="modal-desc">Re-import the custodian account to refresh this session. Your recovery phrase is processed locally in the browser and is never stored.</p>
+    <label class="field-label" for="phraseInput">Recovery phrase (12 or 24 words)</label>
+    <textarea id="phraseInput" class="field-input mono" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="word1 word2 word3 …"></textarea>
+    <label class="field-label" for="passphraseInput">BIP39 passphrase <span class="muted">(optional)</span></label>
+    <input id="passphraseInput" class="field-input mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="">
+    <div id="restoreStatus" class="restore-status hidden"></div>
+    <button id="restoreSubmit" class="btn btn-primary btn-block" type="button">Restore Wallet</button>
+    <p class="modal-foot">Leather · Xverse · Hiro Wallet compatible</p>
+  </div>
+</div>
+
+<div id="toastRoot" class="toast-root"></div>
+
+<script src="stacks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
