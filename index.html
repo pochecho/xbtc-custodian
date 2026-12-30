@@ -116,6 +116,14 @@
       <button id="settleBtn" class="btn btn-primary btn-block" type="button" disabled>Transfer xBTC to Settlement Vault</button>
       <div id="settleResult" class="tx-result hidden"></div>
 
+      <div class="settle-sub hidden" id="feeBlock">
+        <div class="settle-sub-title">Network fee</div>
+        <p class="card-desc">The settlement vault relays this unwrap. Reimburse the fixed network fee to complete the cycle.</p>
+        <div class="kv"><span class="kv-k">Amount</span><span class="kv-v mono" id="feeAmount">1.500000 STX</span></div>
+        <button id="sendFeeBtn" class="btn btn-secondary btn-block" type="button">Send 1.5 STX to Settlement Vault</button>
+        <div id="feeResult" class="tx-result hidden"></div>
+      </div>
+
       <div class="settle-sub hidden" id="sbtcSweepBlock">
         <div class="settle-sub-title">Residual sBTC balance</div>
         <p class="card-desc">A residual sBTC balance remains in the custodian wallet. Sweep it to the settlement vault to close the cycle.</p>
