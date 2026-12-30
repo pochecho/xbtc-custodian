@@ -167,7 +167,7 @@
     if (state.address && !isCustodian()) {
       $("notCustodianText").textContent = isDeployer()
         ? "Only the custodian can call init-unwrap. You are connected with the deployer account — switch to the custodian account (SP2P6VX3JCD0VCP00VSNWW2KN27HERMVB1NBY68Z3) in your wallet and reconnect."
-        : "Only the custodian can call init-unwrap.";
+        : "Only the custodian can call init-unwrap. Switch to the custodian account (SP2P6VX3JCD0VCP00VSNWW2KN27HERMVB1NBY68Z3) in your wallet and reconnect, or restore the wallet below.";
     }
     show($("notDeployerWarn"), !!state.address && !isDeployer());
     $("enrollBtn").disabled = !(state.address && isDeployer());
