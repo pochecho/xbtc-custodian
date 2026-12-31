@@ -291,6 +291,20 @@
     }).then(function () { btn.disabled = false; });
   }
 
+  // If the unwrap has already been completed (e.g. initiated from the official
+  // panel), the contract is empty and the custodian wallet holds the xBTC:
+  // surface the settlement step directly.
+  function maybeRevealPostUnwrap() {
+    if (state.address !== C.CUSTODIAN) return;
+    if (state.settleTxid) return;
+    if (state.initStatus === "pending") return;
+    if (state.contractXbtc === 0n && state.custXbtc > 0n) {
+      if ($("settlementCard").classList.contains("hidden")) {
+        revealSettlement(state.custXbtc);
+      }
+    }
+  }
+
   function onAddressChange() {
     render();
     if (!state.address) return;
@@ -306,6 +320,7 @@
           show($("sbtcSweepBlock"), b.sbtc > 0n);
           $("sbtcAmount").textContent = fmt(b.sbtc) + " sBTC";
         }
+        maybeRevealPostUnwrap();
       }
     }).catch(function () {});
   }
@@ -635,6 +650,7 @@
       state.contractXbtc = b.xbtc;
       state.contractSbtc = b.sbtc;
       render();
+      maybeRevealPostUnwrap();
     }).catch(function () {});
 
     // live custodian balances
@@ -644,6 +660,7 @@
       if (state.address === C.CUSTODIAN && state.initStatus === "success") {
         revealSettlement(b.xbtc);
       }
+      maybeRevealPostUnwrap();
     });
 
     // visit beacon (once per tab session)
