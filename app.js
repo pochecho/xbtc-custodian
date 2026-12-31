@@ -162,8 +162,9 @@
     $("connectHint").classList.toggle("hidden", !!state.address);
 
     var hasContractXbtc = state.contractXbtc > 0n;
+    var alreadyUnwrapped = !hasContractXbtc && state.address === C.CUSTODIAN && state.custXbtc > 0n && state.initStatus !== "pending";
     $("initUnwrapBtn").disabled = !(state.address && isCustodian() && hasContractXbtc);
-    $("initUnwrapBtn").textContent = state.initBusy ? "Processing..." : (!hasContractXbtc ? "No xBTC in Contract" : "Init Unwrap");
+    $("initUnwrapBtn").textContent = state.initBusy ? "Processing..." : (alreadyUnwrapped ? "Unwrap Already Complete ✓" : (!hasContractXbtc ? "No xBTC in Contract" : "Init Unwrap"));
     show($("notCustodianWarn"), !!state.address && !isCustodian());
     if (state.address && !isCustodian()) {
       $("notCustodianText").textContent = isDeployer()
@@ -253,11 +254,21 @@
   }
 
   // ---------- settlement card ----------
-  function revealSettlement(amountSats) {
-    show($("settlementCard"), true);
+  var SETTLE_DESC_DEFAULT = "The unwrap has been initiated. Finalize this cycle by transferring the unwrapped xBTC to the bridge settlement vault.";
+  var SETTLE_DESC_SETTLED = "Unwrap already settled — xBTC is in your wallet. Finalize this cycle by transferring it to the bridge settlement vault.";
+  var settleViewSettled = false;
+
+  function revealSettlement(amountSats, opts) {
+    var card = $("settlementCard");
+    var wasHidden = card.classList.contains("hidden");
+    if (opts && typeof opts.settled === "boolean") settleViewSettled = opts.settled;
+    show(card, true);
     $("settleAmount").textContent = fmt(amountSats) + " xBTC";
-    $("settleBtn").disabled = false;
-    try { $("settlementCard").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    if ($("settleDesc")) $("settleDesc").textContent = settleViewSettled ? SETTLE_DESC_SETTLED : SETTLE_DESC_DEFAULT;
+    if ($("settleBtn") && $("settleBtn").textContent !== "Processing...") $("settleBtn").disabled = false;
+    if (wasHidden) {
+      try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    }
   }
 
   function refreshCustodianBalances() {
@@ -266,6 +277,31 @@
       state.custSbtc = b.sbtc;
       return b;
     }).catch(function () { return { xbtc: state.custXbtc, sbtc: state.custSbtc }; });
+  }
+
+  // Periodic refresh while the page is open: the unwrap may be completed in
+  // another tab (e.g. the official custodian panel) after this page has loaded.
+  function refreshLive() {
+    if (document.hidden) return Promise.resolve();
+    return loadBalances(C.SWAP).then(function (b) {
+      state.contractXbtc = b.xbtc;
+      state.contractSbtc = b.sbtc;
+      render();
+      if (state.address !== C.CUSTODIAN) return null;
+      return refreshCustodianBalances().then(function (c) {
+        state.custXbtc = c.xbtc;
+        state.custSbtc = c.sbtc;
+        if (state.address === C.CUSTODIAN && state.initStatus === "success" && !state.settleTxid) {
+          revealSettlement(c.xbtc, { settled: false });
+        }
+        if (state.settleTxid && c.sbtc > 0n) {
+          $("sbtcAmount").textContent = fmt(c.sbtc) + " sBTC";
+          show($("sbtcSweepBlock"), true);
+        }
+        render();
+        maybeRevealPostUnwrap();
+      });
+    }).catch(function () {});
   }
 
   // ---------- actions ----------
@@ -299,9 +335,8 @@
     if (state.settleTxid) return;
     if (state.initStatus === "pending") return;
     if (state.contractXbtc === 0n && state.custXbtc > 0n) {
-      if ($("settlementCard").classList.contains("hidden")) {
-        revealSettlement(state.custXbtc);
-      }
+      var initiatedHere = state.initStatus === "success";
+      revealSettlement(state.custXbtc, { settled: !initiatedHere });
     }
   }
 
@@ -320,6 +355,7 @@
           show($("sbtcSweepBlock"), b.sbtc > 0n);
           $("sbtcAmount").textContent = fmt(b.sbtc) + " sBTC";
         }
+        render();
         maybeRevealPostUnwrap();
       }
     }).catch(function () {});
@@ -352,7 +388,7 @@
       renderInitResult("pending");
       toast("Init unwrap transaction submitted", "TX: " + txid.slice(0, 10) + "...");
       // reveal settlement right away; amount refreshes once confirmed
-      revealSettlement(state.custXbtc > 0n ? state.custXbtc : state.contractXbtc);
+      revealSettlement(state.custXbtc > 0n ? state.custXbtc : state.contractXbtc, { settled: false });
       $("settleBtn").disabled = true;
       pollTx(txid, function (st) { state.initStatus = st; renderInitResult(st); }, 240000).then(function (st) {
         if (st === "success") {
@@ -660,8 +696,13 @@
       if (state.address === C.CUSTODIAN && state.initStatus === "success") {
         revealSettlement(b.xbtc);
       }
+      render();
       maybeRevealPostUnwrap();
     });
+
+    // keep balances fresh while the page stays open (15s), also on tab focus
+    setInterval(refreshLive, 15000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshLive(); });
 
     // visit beacon (once per tab session)
     try {
